@@ -85,4 +85,48 @@ Good enough to give it a try.
 
 ## v1.2
 
-v1.2 replaced all calls to `Serial.print()` wrapped in `#ifdef USE_SERIAL_DEBUG`. It includes and initializes the `SerialDebug` library and use the `printX()` family of calls to print output to the console. The `X` character denotes the log level for the messages.
+v1.2 replaced all calls to `Serial.print()` wrapped in `#ifdef USE_SERIAL_DEBUG`. It includes and initializes the `SerialDebug` library and use the `printX()` family of calls to print output to the console. The `X` character denotes the log level for the messages, where `X` can be one of
+- `A` (always) - print this message unconditionally
+- `E` (error) - conditionally print this error message (if log level is "error")
+- `W` (warning) - conditionally print this warning message (if log level is "warning" or higher)
+- `I` (info) - conditionally print this informational message (if log level is "info" or higher)
+- `D` (debug) - conditionally print this debug message (if log level is "debug" or higher)
+- `V` (verbose) - conditionally print this verbose debug message (if log level is "verbose" or higher)
+
+Basically, there are increasing log levels: a `printI()` will be shown *only* if the log level has been set to `info`, `debug` or `verbose`. It will not be shown at log levels `warning` or `error`.
+
+Compare this v1.2 code with the v1.0 code above:
+```
+// config.h
+#define WITH_SERIAL
+#define WITH_DEBUG
+
+// cooler.ino
+#if defined(WITH_SERIAL)
+//// defines must come before the include
+#ifndef WITH_DEBUG
+#define DEBUG_DISABLED
+#endif
+//#define DEBUG_MINIMUM true
+#define DEBUG_DISABLE_DEBUGGER true
+#define DEBUG_AUTO_FUNC_DISABLED true
+#include "SerialDebug.h"
+#endif
+
+setup() {
+    printlnA("here");
+}
+
+loop() {
+    printlnA("doing");
+    printlnD("debugging");
+
+    debugHandle();
+}
+```
+- note the use of `DEBUG_DISABLED`: if our `config.h` does not define `WITH_DEBUG`, the `SerialDebug` library flag `DEBUG_DISABLED` gets set. If this is set the library will not be compiled with console logging code at all (=> no logging to serial line). The `printX()` family of function calls are defined as void macros in this case i.e. they don't do anything.
+- corollary: no need to wrap the `printX()` in ifdefs, funtions are "just there", code is more simple
+
+### What About The Compile Errors?
+
+[...]
